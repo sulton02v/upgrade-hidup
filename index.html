@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Habit Tracker • Tree Growth</title>
+  <style>
+    :root{
+      --bg:#070b10;
+      --panel:#0b1119;
+      --panel2:#0a0f16;
+      --line:#1a2432;
+      --text:#eaf2ff;
+      --muted:#a8b3c3;
+      --yellow:#caa21a;        /* grid kuning */
+      --yellow2:#b89212;
+      --blue:#2f6ea7;          /* header biru */
+      --blue2:#245780;
+      --green:#27ae60;
+      --red:#eb5757;
+      --radius:18px;
+      --shadow: 0 12px 32px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: radial-gradient(1100px 650px at 20% 0%, #111b2a 0%, var(--bg) 60%);
+      color:var(--text);
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding:14px 14px 30px}
+    .topbar{
+      display:flex; gap:12px; flex-wrap:wrap; align-items:stretch;
+    }
+    .card{
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .leftPane{
+      flex: 0 0 320px;
+      padding:14px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .brand{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    }
+    .brand h1{margin:0; font-size:18px; letter-spacing:.2px}
+    .brand .sub{margin-top:6px; color:var(--muted); font-size:12px; line-height:1.4}
+    .clock{
+      text-align:right; min-width:120px;
+    }
+    .clock .time{font-size:18px; font-weight:800; letter-spacing:.6px}
+    .clock .date{margin-top:6px; font-size:12px; color:var(--muted)}
+    .pill{
+      display:flex; justify-content:space-between; align-items:center;
+      background: rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius: 16px;
+      padding:12px;
+      gap:12px;
+    }
+    .pill .label{color:var(--muted); font-size:12px}
+    .pill .value{font-weight:900; font-size:16px}
+    .tree{
+      font-size:44px; line-height:1;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,.45));
+    }
+    .barWrap{
+      height:10px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:999px;
+      overflow:hidden;
+    }
+    .bar{
+      height:100%; width:0%;
+      background: linear-gradient(90deg, var(--red), #f2c94c, var(--green));
+      transition: width .25s ease;
+    }
+    .miniRow{
+      display:flex; justify-content:space-between;
+      color:var(--muted); font-size:12px;
+      margin-top:8px;
+    }
+    button{
+      border:0;
+      padding:12px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:800;
+      color:var(--text);
+      background:#152233;
+      border:1px solid rgba(255,255,255,.08);
+      transition: .15s filter, .15s transform;
+    }
+    button:hover{filter:brightness(1.08)}
+    button:active{transform:translateY(1px)}
+    .btnYellow{background:#2a2613; border-color: rgba(202,162,26,.35)}
+    .btnRed{background:#2a1717; border-color: rgba(235,87,87,.35)}
+
+    .mainPane{
+      flex: 1 1 640px;
+      padding:14px;
+    }
+    .monthRow{
+      display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .monthTitle{
+      font-size:20px; font-weight:900;
+      letter-spacing:.3px;
+    }
+    .monthHint{
+      color:var(--muted); font-size:12px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 70px 1fr;
+      gap:0;
+      overflow:auto;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.07);
+    }
+    .noCol{
+      background: linear-gradient(180deg, #0a1018 0%, #070b10 100%);
+      border-right:1px solid rgba(255,255,255,.06);
+    }
+    .noHeader{
+      display:flex; align-items:center; justify-content:center;
+      height:44px;
+      background: linear-gradient(180deg, var(--blue) 0%, var(--blue2) 100%);
+      font-weight:900;
+      letter-spacing:.5px;
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+    .noCell{
+      height:44px;
+      display:flex; align-items:center; justify-content:center;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      color:var(--muted);
+      font-weight:800;
+    }
+
+    .tableWrap{overflow:auto}
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width:980px; /* biar mirip spreadsheet */
+    }
+    thead th{
+      position:sticky; top:0;
+      background: linear-gradient(180deg, #2a2411 0%, #201b0c 100%);
+      color:#fff;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      z-index:2;
+    }
+    th, td{
+      border-right:1px solid rgba(255,255,255,.06);
+      border-bottom:1px solid rgba(255,255,255,.06);
+      padding:0;
+      height:44px;
+      text-align:center;
+      font-weight:800;
+    }
+    th.habitHead{
+      text-align:left;
+      padding-left:12px;
+      min-width:260px;
+      background: linear-gradient(180deg, var(--blue) 0%, var(--blue2) 100%);
+    }
+    td.habitName{
+      text-align:left;
+      padding:10px 12px;
+      font-weight:900;
+      background: rgba(255,255,255,.02);
+      min-width:260px;
+    }
+    .dow{
+      font-size:12px;
+      color:#f6e6a8;
+      opacity:.95;
+      display:block;
+      margin-top:4px;
+      font-weight:900;
+      letter-spacing:.6px;
+    }
+    .dayNum{
+      font-size:14px;
+      display:block;
+      margin-top:2px;
+      color:#fff;
+    }
+    .cell{
+      background: linear-gradient(180deg, var(--yellow) 0%, var(--yellow2) 100%);
+      cursor:pointer;
+      user-select:none;
+      transition:.12s filter;
+    }
+    .cell:hover{filter:brightness(1.06)}
+    .cell .box{
+      display:inline-flex;
+      width:22px; height:22px;
+      border-radius:5px;
+      border:2px solid rgba(0,0,0,.55);
+      align-items:center;
+      justify-content:center;
+      background: rgba(255,255,255,.15);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+      margin-top:2px;
+      font-size:14px;
+    }
+    .cell.done{
+      background: linear-gradient(180deg, #2c9f57 0%, #1e7a41 100%);
+    }
+    .cell.done .box{
+      background: rgba(255,255,255,.20);
+    }
+
+    .bottomRow{
+      margin-top:12px;
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width: 900px){
+      .leftPane{flex:1 1 100%}
+      .bottomRow{grid-template-columns:1fr}
+      table{min-width:900px}
+    }
+    .statCard{padding:14px}
+    .statTitle{color:var(--muted); font-size:12px; font-weight:900; letter-spacing:.4px}
+    .statBig{font-size:18px; font-weight:1000; margin-top:6px}
+    .statSmall{color:var(--muted); font-size:12px; margin-top:6px; line-height:1.4}
+    .perDay{
+      display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;
+    }
+    .chip{
+      flex:1 0 90px;
+      background: rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:14px;
+      padding:10px;
+      text-align:center;
+    }
+    .chip .cTop{font-size:12px; color:var(--muted); font-weight:900}
+    .chip .cMid{font-size:18px; font-weight:1000; margin-top:6px}
+    .chip .cBot{font-size:12px; color:var(--muted); margin-top:4px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="card leftPane">
+        <div class="brand">
+          <div>
+            <h1>Habit Tracker (Mirip Spreadsheet)</h1>
+            <div class="sub">Checkbox harian + progress bar + pohon tumbuh otomatis. Data tersimpan di device kamu.</div>
+          </div>
+          <div class="clock">
+            <div class="time" id="time">00:00:00</div>
+            <div class="date" id="date">—</div>
+          </div>
+        </div>
+
+        <div class="pill">
+          <div>
+            <div class="label">Task Complete (HARI INI)</div>
+            <div class="value"><span id="doneToday">0</span>/<span id="totalToday">0</span></div>
+          </div>
+          <div class="tree" id="tree">🌱</div>
+        </div>
+
+        <div class="barWrap"><div class="bar" id="bar"></div></div>
+        <div class="miniRow"><span id="pct">0%</span><span id="status">Mulai dulu bro 🔥</span></div>
+
+        <button class="btnYellow" id="markAllToday">Centang Semua Hari Ini</button>
+        <button id="resetToday">Reset Hari Ini</button>
+        <button class="btnRed" id="wipeAll">Hapus Semua Data</button>
+
+        <div class="miniRow" style="margin-top:2px">
+          <span style="color:var(--muted)">Start date:</span>
+          <span style="color:var(--text); font-weight:900">19 Jan 2026</span>
+        </div>
+      </div>
+
+      <div class="card mainPane">
+        <div class="monthRow">
+          <div>
+            <div class="monthTitle" id="monthTitle">January 2026</div>
+            <div class="monthHint">Klik kotak kuning untuk checklist. Hari ini otomatis di-highlight (outline).</div>
+          </div>
+          <div class="monthHint">Mode: <b>Spreadsheet View</b> • Realtime Clock</div>
+        </div>
+
+        <div class="grid">
+          <div class="noCol">
+            <div class="noHeader">NO</div>
+            <div id="noCells"></div>
+          </div>
+
+          <div class="tableWrap">
+            <table id="table"></table>
+          </div>
+        </div>
+
+        <div class="bottomRow">
+          <div class="card statCard">
+            <div class="statTitle">BAR PROGRESS (PER HARI)</div>
+            <div class="statBig" id="barNote">Auto dari % completion tiap hari</div>
+            <div class="statSmall">Di bawah ini ringkasan 7 hari terakhir dari start date. (Bisa gue bikin full 31 hari juga.)</div>
+            <div class="perDay" id="perDay"></div>
+          </div>
+
+          <div class="card statCard">
+            <div class="statTitle">TREE PROGRESS (PER HARI)</div>
+            <div class="statBig" id="treeNote">🌱 → 🌿 → 🌲 → 🌳</div>
+            <div class="statSmall">Kalau 100% = 🌳 penuh (sesuai request lu).</div>
+          </div>
+
+          <div class="card statCard">
+            <div class="statTitle">SETTINGS</div>
+            <div class="statSmall">
+              Mau versi benar-benar “1–31” dan per-hari pohon kayak foto? Bisa, tinggal bilang:
+              <br><b>“Bikin full month 31 hari”</b>
+              <br><br>
+              Mau sync ke Google account (login) biar data gak hilang kalau ganti HP? Juga bisa (butuh hosting + Firebase/Supabase).
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+/** ====== CONFIG: sesuai foto ====== */
+const START_DATE = new Date(2026, 0, 19); // 19 Jan 2026
+const YEAR = 2026;
+const MONTH = 0; // January (0-index)
+const HABITS = [
+  "Sarapan Pagi",
+  "Baca Buku 2 Lembar",
+  "Gym 1 Jam",
+  "Sepedahan 30 Menit",
+  "Belajar Skill Baru",
+  "Makan Buah",
+  "Minum Air putih 2 liter sehari",
+  "Tidur jam 10 malam",
+];
+
+/** ====== TIME ====== */
+const pad = n => String(n).padStart(2,'0');
+function nowReal(){ return new Date(); }
+function dayKey(d){
+  const y=d.getFullYear(), m=pad(d.getMonth()+1), da=pad(d.getDate());
+  return `${y}-${m}-${da}`;
+}
+function fmtLong(d){
+  return d.toLocaleDateString("id-ID", { weekday:"long", year:"numeric", month:"long", day:"numeric" });
+}
+function tick(){
+  const n=nowReal();
+  document.getElementById("time").textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  document.getElementById("date").textContent = fmtLong(n);
+}
+setInterval(tick, 250); tick();
+
+/** ====== STORAGE ====== */
+const LS = "habitTrackerTree.spreadsheet.v1";
+function load(){
+  try{ return JSON.parse(localStorage.getItem(LS) || '{"days":{}}'); }
+  catch(e){ return {days:{}}; }
+}
+function save(s){ localStorage.setItem(LS, JSON.stringify(s)); }
+function getDay(s, key){
+  if(!s.days[key]) s.days[key] = {}; // habitIdx: true/false
+  return s.days[key];
+}
+
+/** ====== BUILD MONTH ====== */
+function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+const TOTAL_DAYS = daysInMonth(YEAR, MONTH);
+
+const table = document.getElementById("table");
+const noCells = document.getElementById("noCells");
+
+function build(){
+  // NO column
+  noCells.innerHTML = "";
+  HABITS.forEach((_, i)=>{
+    const div=document.createElement("div");
+    div.className="noCell";
+    div.textContent = (i+1);
+    noCells.appendChild(div);
+  });
+
+  // Table
+  table.innerHTML = "";
+  const thead = document.createElement("thead");
+  const trh = document.createElement("tr");
+
+  // Habit header
+  const th0 = document.createElement("th");
+  th0.className="habitHead";
+  th0.innerHTML = "HABITS";
+  trh.appendChild(th0);
+
+  // days header (Sun/Mon etc like spreadsheet)
+  for(let d=1; d<=TOTAL_DAYS; d++){
+    const dateObj = new Date(YEAR, MONTH, d);
+    const dow = dateObj.toLocaleDateString("en-US",{weekday:"short"}); // Sat/Sun/Mon...
+    const th = document.createElement("th");
+    th.innerHTML = `<span class="dow">${dow}</span><span class="dayNum">${d}</span>`;
+    trh.appendChild(th);
+  }
+
+  thead.appendChild(trh);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  HABITS.forEach((h, i)=>{
+    const tr = document.createElement("tr");
+
+    const tdName = document.createElement("td");
+    tdName.className="habitName";
+    tdName.textContent = h;
+    tr.appendChild(tdName);
+
+    for(let d=1; d<=TOTAL_DAYS; d++){
+      const td = document.createElement("td");
+      td.className="cell";
+      td.dataset.habit = i;
+      td.dataset.day = d;
+      td.innerHTML = `<span class="box">☐</span>`;
+      td.addEventListener("click", ()=>toggleCell(i, d));
+      tr.appendChild(td);
+    }
+
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  // month title
+  const monthTitle = new Date(YEAR, MONTH, 1).toLocaleDateString("en-US", {month:"long", year:"numeric"});
+  document.getElementById("monthTitle").textContent = monthTitle;
+
+  render();
+}
+
+/** ====== LOGIC ====== */
+function toggleCell(habitIdx, day){
+  const s=load();
+  const key=dayKey(new Date(YEAR, MONTH, day));
+  const dayObj=getDay(s, key);
+  dayObj[habitIdx] = !dayObj[habitIdx];
+  save(s);
+  render();
+}
+
+function setAllToday(val){
+  const s=load();
+  const todayKey=dayKey(nowReal());
+  const dayObj=getDay(s, todayKey);
+  HABITS.forEach((_, i)=> dayObj[i]=val);
+  save(s);
+  render();
+}
+
+function wipeAll(){
+  localStorage.removeItem(LS);
+  render();
+}
+
+function completionForKey(s, key){
+  const d=s.days[key] || {};
+  let done=0;
+  for(let i=0;i<HABITS.length;i++) if(d[i]) done++;
+  return {done, total:HABITS.length, pct: (HABITS.length? Math.round(done*100/HABITS.length) : 0)};
+}
+function treeEmoji(pct){
+  if(pct===0) return "🌱";
+  if(pct<50) return "🌿";
+  if(pct<100) return "🌲";
+  return "🌳";
+}
+
+function render(){
+  const s=load();
+
+  // update grid cells
+  const allCells = table.querySelectorAll("td.cell");
+  allCells.forEach(td=>{
+    const h=+td.dataset.habit;
+    const day=+td.dataset.day;
+    const key=dayKey(new Date(YEAR, MONTH, day));
+    const isDone = !!(s.days[key] && s.days[key][h]);
+    td.classList.toggle("done", isDone);
+    td.querySelector(".box").textContent = isDone ? "☑" : "☐";
+
+    // highlight today
+    const today = nowReal();
+    const isToday = (today.getFullYear()===YEAR && today.getMonth()===MONTH && today.getDate()===day);
+    td.style.outline = isToday ? "2px solid rgba(255,255,255,.45)" : "none";
+    td.style.outlineOffset = isToday ? "-2px" : "0";
+  });
+
+  // today stats
+  const todayKey = dayKey(nowReal());
+  const t = completionForKey(s, todayKey);
+  document.getElementById("doneToday").textContent = t.done;
+  document.getElementById("totalToday").textContent = t.total;
+  document.getElementById("pct").textContent = `${t.pct}%`;
+  document.getElementById("bar").style.width = `${t.pct}%`;
+  document.getElementById("tree").textContent = treeEmoji(t.pct);
+  document.getElementById("status").textContent =
+    (t.pct===100) ? "Perfect! Pohon penuh 🌳" :
+    (t.pct>=50) ? "Udah setengah jalan 💪" :
+    (t.pct>0) ? "Gas terus bro 🔥" :
+    "Mulai dulu bro 🔥";
+
+  // per day summary (7 hari terakhir dari START_DATE)
+  const perDay = document.getElementById("perDay");
+  perDay.innerHTML = "";
+  const start = new Date(START_DATE);
+  const today = nowReal();
+  // ambil 7 hari terakhir yang >= start
+  let keys=[];
+  for(let i=0;i<60;i++){
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    if(d < start) break;
+    if(d.getMonth()!==MONTH || d.getFullYear()!==YEAR) continue; // jan 2026 only (biar mirip)
+    keys.push(dayKey(d));
+    if(keys.length===7) break;
+  }
+  keys.reverse().forEach(k=>{
+    const dt = new Date(k+"T00:00:00");
+    const c = completionForKey(s, k);
+    const chip=document.createElement("div");
+    chip.className="chip";
+    chip.innerHTML = `
+      <div class="cTop">${dt.toLocaleDateString("en-US",{weekday:"short"})} ${dt.getDate()}</div>
+      <div class="cMid">${treeEmoji(c.pct)}</div>
+      <div class="cBot">${c.pct}%</div>
+    `;
+    perDay.appendChild(chip);
+  });
+}
+
+document.getElementById("markAllToday").addEventListener("click", ()=>setAllToday(true));
+document.getElementById("resetToday").addEventListener("click", ()=>setAllToday(false));
+document.getElementById("wipeAll").addEventListener("click", wipeAll);
+
+build();
+setInterval(render, 1000); // keep in sync with realtime
+</script>
+</body>
+</html>
